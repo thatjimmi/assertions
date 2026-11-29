@@ -345,7 +345,7 @@ The projects in `tests/` link to `Assertions.cs` directly, so they always run ag
 
 The helpers cost a comparison and a branch, with no allocation when the check passes. Two things to watch:
 
-- **Messages are evaluated eagerly.** `Invariant.Check(x > 0, $"x was {x}")` builds the string on every call, even when the check passes. The automatic expression text is usually enough, so leave messages out in hot paths.
+- **Interpolated messages are lazy.** `Invariant.Check(x > 0, $"x was {x}")` builds the string only when the check fails. On the happy path there is no allocation and no formatting work. This works because the compiler selects an `InterpolatedStringHandler` overload when it sees `$"..."`, and the handler skips construction when the condition is already true. Plain `string` messages (not `$"..."`) still work and are evaluated at the call site — which is fine since they carry no runtime cost of their own.
 - **Expensive conditions belong in `DebugCheck`.** Anything that walks a collection or recomputes a result shouldn't run on every production call.
 
 ---
@@ -431,7 +431,7 @@ This codebase uses Assertions.cs. The goal: bugs fail loudly at their source wit
 - `throw Invariant.Unreachable(...)`: branches that should be impossible, typically the `_ =>` arm of a switch over an enum or state.
 - `DebugCheck.That(...)`: expensive checks only. Removed from Release builds together with its arguments.
 
-The expression text is captured automatically. Don't add messages that restate the condition, and don't use interpolated messages in hot paths (they're built on every call).
+The expression text is captured automatically. Don't add messages that restate the condition. Interpolated `$"..."` messages are lazy — the string is formatted only on failure — so they are safe in hot paths.
 
 ## Where to add checks
 
