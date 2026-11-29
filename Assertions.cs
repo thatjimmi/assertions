@@ -186,6 +186,31 @@ public static class Guard
         return value;
     }
 
+    /// <summary>Requires <paramref name="min"/> &lt;= <paramref name="value"/> &lt; <paramref name="max"/> (inclusive lower, exclusive upper).</summary>
+    /// <remarks>
+    /// Use for half-open intervals such as percentages <c>[0, 1)</c>, array indices <c>[0, length)</c>,
+    /// or any domain where the upper bound is itself out of range.
+    /// </remarks>
+    /// <typeparam name="T">A comparable type.</typeparam>
+    /// <param name="value">The value to check.</param>
+    /// <param name="min">The smallest allowed value (inclusive).</param>
+    /// <param name="max">The upper bound (exclusive).</param>
+    /// <param name="paramName">Captured automatically from the argument expression. Do not pass.</param>
+    /// <returns><paramref name="value"/>, known to be within the range.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="value"/> is outside the range.</exception>
+    [StackTraceHidden]
+    public static T InRangeExclusive<T>(
+        T value,
+        T min,
+        T max,
+        [CallerArgumentExpression(nameof(value))] string? paramName = null)
+        where T : IComparable<T>
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(value, min, paramName);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(value, max, paramName);
+        return value;
+    }
+
     /// <summary>
     /// Requires an enum value to be one of the enum's declared members, catching casts such as <c>(Status)99</c>.
     /// </summary>

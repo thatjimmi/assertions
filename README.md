@@ -108,6 +108,7 @@ public Order(Guid id, string customerName, List<OrderLine> lines)
 | `Positive(n)`            | number > 0                                                |
 | `NotNegative(n)`         | number >= 0                                               |
 | `InRange(n, min, max)`   | min <= n <= max, both inclusive                           |
+| `InRangeExclusive(n, min, max)` | min <= n < max (inclusive lower, exclusive upper) |
 | `Defined(e)`             | enum value is a declared member (not for `[Flags]` enums) |
 | `Requires(condition)`    | anything else, e.g. `Guard.Requires(start < end)`         |
 

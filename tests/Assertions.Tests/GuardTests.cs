@@ -259,4 +259,23 @@ public class GuardTests
     {
         yield break;
     }
+
+    // InRangeExclusive
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    [InlineData(9)]
+    public void InRangeExclusive_accepts_min_and_interior(int value)
+    {
+        Assert.Equal(value, Guard.InRangeExclusive(value, 0, 10));
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(10)]
+    [InlineData(11)]
+    public void InRangeExclusive_rejects_below_min_and_max_itself(int value)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => Guard.InRangeExclusive(value, 0, 10));
+    }
 }
