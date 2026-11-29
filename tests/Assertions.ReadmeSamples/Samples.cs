@@ -119,6 +119,18 @@ public static class TradingSamples
     }
 }
 
+// "Performance / lazy handler" section
+public static class HandlerSamples
+{
+    public static void LazyMessage(decimal balance, string accountId)
+    {
+        // $"..." is only formatted when the check fails — no allocation on the happy path.
+        Invariant.Check(balance >= 0, $"Balance went negative: {balance:N2} on account {accountId}");
+        Guard.Requires(balance >= 0, $"Balance must be non-negative, got {balance}");
+        Ensure.That(balance >= 0, $"Result balance is negative: {balance}");
+    }
+}
+
 // Background-job snippet (uses Microsoft.Extensions.Logging in the README, so only the catch shape is checked here).
 public static class Jobs
 {
