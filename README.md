@@ -431,7 +431,9 @@ This codebase uses Assertions.cs. The goal: bugs fail loudly at their source wit
 - `throw Invariant.Unreachable(...)`: branches that should be impossible, typically the `_ =>` arm of a switch over an enum or state.
 - `DebugCheck.That(...)`: expensive checks only. Removed from Release builds together with its arguments.
 
-The expression text is captured automatically. Don't add messages that restate the condition. Interpolated `$"..."` messages are lazy — the string is formatted only on failure — so they are safe in hot paths.
+The expression text is captured automatically. Don't add messages that restate the condition.
+
+Interpolated `$"..."` messages are lazy and safe in hot paths. The compiler selects an `[InterpolatedStringHandler]` overload and passes the condition result to the handler's constructor. When the condition is true, the handler skips all formatting — no string is built, no allocation occurs. The string is only formatted when the check is about to fail. Plain `string` messages still work as before.
 
 ## Where to add checks
 
