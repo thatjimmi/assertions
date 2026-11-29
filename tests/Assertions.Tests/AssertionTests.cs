@@ -173,3 +173,64 @@ public class InvariantCloseTests
     public void Close_just_over_boundary_throws() =>
         Assert.Throws<InvariantViolationException>(() => Invariant.Close(1.0, 2.001, 1.0));
 }
+
+public class AssertionMessageHandlerTests
+{
+    [Fact]
+    public void Guard_Requires_interpolated_message_not_built_on_success()
+    {
+        var calls = 0;
+        string Expensive() { calls++; return "x"; }
+        Guard.Requires(true, $"value: {Expensive()}");
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public void Guard_Requires_interpolated_message_built_on_failure()
+    {
+        var value = 42;
+        var ex = Assert.Throws<ArgumentException>(() => Guard.Requires(false, $"got {value}"));
+        Assert.Equal("got 42", ex.Message);
+    }
+
+    [Fact]
+    public void Ensure_That_interpolated_message_not_built_on_success()
+    {
+        var calls = 0;
+        string Expensive() { calls++; return "x"; }
+        Ensure.That(true, $"value: {Expensive()}");
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public void Ensure_That_interpolated_message_built_on_failure()
+    {
+        var value = 99;
+        var ex = Assert.Throws<PostconditionViolationException>(() => Ensure.That(false, $"got {value}"));
+        Assert.Equal("got 99", ex.Message);
+    }
+
+    [Fact]
+    public void Invariant_Check_interpolated_message_not_built_on_success()
+    {
+        var calls = 0;
+        string Expensive() { calls++; return "x"; }
+        Invariant.Check(true, $"value: {Expensive()}");
+        Assert.Equal(0, calls);
+    }
+
+    [Fact]
+    public void Invariant_Check_interpolated_message_built_on_failure()
+    {
+        var value = 7;
+        var ex = Assert.Throws<InvariantViolationException>(() => Invariant.Check(false, $"got {value}"));
+        Assert.Equal("got 7", ex.Message);
+    }
+
+    [Fact]
+    public void Invariant_Check_interpolated_expression_still_captured_when_no_message_builds()
+    {
+        var ex = Assert.Throws<InvariantViolationException>(() => Invariant.Check(1 == 2, $"detail: {42}"));
+        Assert.Contains("1 == 2", ex.Expression);
+    }
+}

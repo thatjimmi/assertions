@@ -217,10 +217,7 @@ public static class Guard
     /// <c>Guard.Requires(start &lt; end)</c> fails with "Precondition failed: start &lt; end".
     /// </summary>
     /// <param name="condition">The condition that must be true.</param>
-    /// <param name="message">
-    /// Optional message. Usually unnecessary because the expression is reported automatically.
-    /// Avoid interpolated messages in hot paths: they are built on every call, not just on failure.
-    /// </param>
+    /// <param name="message">Optional message. Usually unnecessary because the expression is reported automatically.</param>
     /// <param name="expression">Captured automatically from the condition expression. Do not pass.</param>
     /// <exception cref="ArgumentException"><paramref name="condition"/> is <see langword="false"/>.</exception>
     [StackTraceHidden]
@@ -232,6 +229,26 @@ public static class Guard
         if (!condition)
         {
             throw new ArgumentException(message ?? $"Precondition failed: {expression}");
+        }
+    }
+
+    /// <summary>
+    /// General-purpose precondition with a lazy interpolated message: <c>Guard.Requires(x &gt; 0, $"Expected positive, got {x}")</c>.
+    /// The string is only formatted when the check fails, so there is no allocation cost on the happy path.
+    /// </summary>
+    /// <param name="condition">The condition that must be true.</param>
+    /// <param name="message">Interpolated message, built only on failure.</param>
+    /// <param name="expression">Captured automatically from the condition expression. Do not pass.</param>
+    /// <exception cref="ArgumentException"><paramref name="condition"/> is <see langword="false"/>.</exception>
+    [StackTraceHidden]
+    public static void Requires(
+        [DoesNotReturnIf(false)] bool condition,
+        [InterpolatedStringHandlerArgument(nameof(condition))] AssertionMessageHandler message,
+        [CallerArgumentExpression(nameof(condition))] string? expression = null)
+    {
+        if (!condition)
+        {
+            throw new ArgumentException(message.ToStringAndClear() ?? $"Precondition failed: {expression}");
         }
     }
 
@@ -265,10 +282,7 @@ public static class Ensure
 {
     /// <summary>Requires a condition about the method's result or final state to be true.</summary>
     /// <param name="condition">The condition that must be true.</param>
-    /// <param name="message">
-    /// Optional message. Usually unnecessary because the expression is reported automatically.
-    /// Avoid interpolated messages in hot paths: they are built on every call, not just on failure.
-    /// </param>
+    /// <param name="message">Optional message. Usually unnecessary because the expression is reported automatically.</param>
     /// <param name="expression">Captured automatically from the condition expression. Do not pass.</param>
     /// <exception cref="PostconditionViolationException"><paramref name="condition"/> is <see langword="false"/>.</exception>
     [StackTraceHidden]
@@ -280,6 +294,26 @@ public static class Ensure
         if (!condition)
         {
             throw new PostconditionViolationException(message ?? $"Postcondition failed: {expression}", expression);
+        }
+    }
+
+    /// <summary>
+    /// Postcondition with a lazy interpolated message: <c>Ensure.That(result &gt;= 0, $"Expected non-negative, got {result}")</c>.
+    /// The string is only formatted when the check fails.
+    /// </summary>
+    /// <param name="condition">The condition that must be true.</param>
+    /// <param name="message">Interpolated message, built only on failure.</param>
+    /// <param name="expression">Captured automatically from the condition expression. Do not pass.</param>
+    /// <exception cref="PostconditionViolationException"><paramref name="condition"/> is <see langword="false"/>.</exception>
+    [StackTraceHidden]
+    public static void That(
+        [DoesNotReturnIf(false)] bool condition,
+        [InterpolatedStringHandlerArgument(nameof(condition))] AssertionMessageHandler message,
+        [CallerArgumentExpression(nameof(condition))] string? expression = null)
+    {
+        if (!condition)
+        {
+            throw new PostconditionViolationException(message.ToStringAndClear() ?? $"Postcondition failed: {expression}", expression);
         }
     }
 
@@ -404,10 +438,7 @@ public static class Invariant
     /// but leaves the object in the broken state.
     /// </remarks>
     /// <param name="condition">The condition that must be true.</param>
-    /// <param name="message">
-    /// Optional message. Usually unnecessary because the expression is reported automatically.
-    /// Avoid interpolated messages in hot paths: they are built on every call, not just on failure.
-    /// </param>
+    /// <param name="message">Optional message. Usually unnecessary because the expression is reported automatically.</param>
     /// <param name="expression">Captured automatically from the condition expression. Do not pass.</param>
     /// <exception cref="InvariantViolationException"><paramref name="condition"/> is <see langword="false"/>.</exception>
     [StackTraceHidden]
@@ -419,6 +450,26 @@ public static class Invariant
         if (!condition)
         {
             throw new InvariantViolationException(message ?? $"Invariant failed: {expression}", expression);
+        }
+    }
+
+    /// <summary>
+    /// Invariant check with a lazy interpolated message: <c>Invariant.Check(balance &gt;= 0, $"Balance went negative: {balance}")</c>.
+    /// The string is only formatted when the check fails.
+    /// </summary>
+    /// <param name="condition">The condition that must be true.</param>
+    /// <param name="message">Interpolated message, built only on failure.</param>
+    /// <param name="expression">Captured automatically from the condition expression. Do not pass.</param>
+    /// <exception cref="InvariantViolationException"><paramref name="condition"/> is <see langword="false"/>.</exception>
+    [StackTraceHidden]
+    public static void Check(
+        [DoesNotReturnIf(false)] bool condition,
+        [InterpolatedStringHandlerArgument(nameof(condition))] AssertionMessageHandler message,
+        [CallerArgumentExpression(nameof(condition))] string? expression = null)
+    {
+        if (!condition)
+        {
+            throw new InvariantViolationException(message.ToStringAndClear() ?? $"Invariant failed: {expression}", expression);
         }
     }
 
@@ -474,6 +525,74 @@ public static class DebugCheck
             throw new InvariantViolationException(message ?? $"Debug check failed: {expression}", expression);
         }
     }
+
+    /// <summary>
+    /// Debug-only check with a lazy interpolated message. The string is only formatted when the check fails.
+    /// The entire call is removed in Release builds.
+    /// </summary>
+    /// <param name="condition">The condition that must be true. Must not have side effects.</param>
+    /// <param name="message">Interpolated message, built only on failure.</param>
+    /// <param name="expression">Captured automatically from the condition expression. Do not pass.</param>
+    /// <exception cref="InvariantViolationException"><paramref name="condition"/> is <see langword="false"/>.</exception>
+    [Conditional("DEBUG")]
+    [StackTraceHidden]
+    public static void That(
+        bool condition,
+        [InterpolatedStringHandlerArgument(nameof(condition))] AssertionMessageHandler message,
+        [CallerArgumentExpression(nameof(condition))] string? expression = null)
+    {
+        if (!condition)
+        {
+            throw new InvariantViolationException(message.ToStringAndClear() ?? $"Debug check failed: {expression}", expression);
+        }
+    }
+}
+
+/// <summary>
+/// Interpolated-string handler that builds the message only when an assertion is about to fail.
+/// Pass an <c>$"..."</c> string to any assertion method and there is no allocation on the happy path.
+/// </summary>
+/// <remarks>
+/// The compiler selects the handler overload automatically when an interpolated string is passed.
+/// Plain strings still use the <c>string?</c> overload; there is no need to change existing code.
+/// </remarks>
+[InterpolatedStringHandler]
+public ref struct AssertionMessageHandler
+{
+    private DefaultInterpolatedStringHandler _inner;
+    private readonly bool _enabled;
+
+    /// <summary>Called by the compiler. Do not use directly.</summary>
+    public AssertionMessageHandler(int literalLength, int formattedCount, bool condition, out bool shouldAppend)
+    {
+        _enabled = !condition;
+        shouldAppend = _enabled;
+        if (_enabled)
+            _inner = new DefaultInterpolatedStringHandler(literalLength, formattedCount);
+    }
+
+    /// <inheritdoc cref="DefaultInterpolatedStringHandler.AppendLiteral"/>
+    public void AppendLiteral(string value) { if (_enabled) _inner.AppendLiteral(value); }
+
+    /// <inheritdoc cref="DefaultInterpolatedStringHandler.AppendFormatted{T}(T)"/>
+    public void AppendFormatted<T>(T value) { if (_enabled) _inner.AppendFormatted(value); }
+
+    /// <inheritdoc cref="DefaultInterpolatedStringHandler.AppendFormatted{T}(T, string?)"/>
+    public void AppendFormatted<T>(T value, string? format) { if (_enabled) _inner.AppendFormatted(value, format); }
+
+    /// <inheritdoc cref="DefaultInterpolatedStringHandler.AppendFormatted{T}(T, int)"/>
+    public void AppendFormatted<T>(T value, int alignment) { if (_enabled) _inner.AppendFormatted(value, alignment); }
+
+    /// <inheritdoc cref="DefaultInterpolatedStringHandler.AppendFormatted{T}(T, int, string?)"/>
+    public void AppendFormatted<T>(T value, int alignment, string? format) { if (_enabled) _inner.AppendFormatted(value, alignment, format); }
+
+    /// <inheritdoc cref="DefaultInterpolatedStringHandler.AppendFormatted(ReadOnlySpan{char})"/>
+    public void AppendFormatted(ReadOnlySpan<char> value) { if (_enabled) _inner.AppendFormatted(value); }
+
+    /// <inheritdoc cref="DefaultInterpolatedStringHandler.AppendFormatted(string?)"/>
+    public void AppendFormatted(string? value) { if (_enabled) _inner.AppendFormatted(value); }
+
+    internal string? ToStringAndClear() => _enabled ? _inner.ToStringAndClear() : null;
 }
 
 /// <summary>
